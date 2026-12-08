@@ -41,6 +41,8 @@ jobs:
             "plugins": { "CapacitorHttp": { "enabled": true } }
           }
           EOF2
+          python3 patch_ios_voice.py package
+          npm install --no-audit --no-fund --legacy-peer-deps ./lisiera-voice
       - name: Page web de l'application
         run: |
           mkdir -p www
@@ -52,6 +54,7 @@ jobs:
         run: |
           npx cap add ios --packagemanager SPM
           python3 patch_ios.py native
+          python3 patch_ios_voice.py native
           npm install --no-save --no-audit --no-fund --legacy-peer-deps sharp
           node make_icons_ios.js || echo "::warning::Icône iOS non générée : icône par défaut conservée"
           npx cap sync ios
