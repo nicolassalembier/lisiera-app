@@ -20,16 +20,16 @@ jobs:
         run: |
           SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
           yes | "$SDKM" --licenses > /dev/null || true
-      - name: Clé d'importation
+      - name: ClÃ© d'importation
         env:
           PASS: ${{ secrets.UPLOAD_KS_PASSWORD }}
         run: |
-          test -f upload.jks || { echo "::error::upload.jks absent : lancez d'abord le workflow Créer la clé d'importation Play"; exit 1; }
+          test -f upload.jks || { echo "::error::upload.jks absent : lancez d'abord le workflow CrÃ©er la clÃ© d'importation Play"; exit 1; }
           test -n "$PASS" || { echo "::error::Secret UPLOAD_KS_PASSWORD manquant"; exit 1; }
           keytool -list -v -keystore upload.jks -storetype PKCS12 -storepass "$PASS" -alias upload > key.txt || { echo "::error::Mot de passe ou alias incorrect pour upload.jks"; exit 1; }
           if grep -q "CN=Android Debug" key.txt; then echo "::error::Certificat de debug : interdit pour la Play Console"; exit 1; fi
           {
-            echo "### Clé d'importation"
+            echo "### ClÃ© d'importation"
             echo '```'
             grep -E "Owner:|Signature algorithm name|Subject Public Key Algorithm|Valid from|SHA256:" key.txt
             echo '```'
@@ -37,7 +37,7 @@ jobs:
       - name: Projet Capacitor 8
         run: |
           npm init -y
-          npm install --no-audit --no-fund --legacy-peer-deps @capacitor/core@8 @capacitor/android@8 @capacitor/share@8 @capacitor/app@8 "@capacitor-community/background-geolocation@^1.3.1"
+          npm install --no-audit --no-fund --legacy-peer-deps @capacitor/core@8 @capacitor/android@8 @capacitor/share@8 @capacitor/app@8 "@capacitor-community/background-geolocation@^1.3.1" "@capgo/capacitor-speech-recognition@^8"
           npm install --no-audit --no-fund --legacy-peer-deps -D @capacitor/cli@8
           cat > capacitor.config.json <<'EOF2'
           {
@@ -60,9 +60,11 @@ jobs:
           npx cap add android
           python3 patch_android.py
           python3 patch_walker.py
+          python3 patch_feed.py
+          python3 patch_voice.py
           python3 patch_release.py
           npx cap sync android
-      - name: Icône de l'application
+      - name: IcÃ´ne de l'application
         run: |
           npm install --no-save --no-audit --no-fund --legacy-peer-deps sharp
           node make_icons.js
@@ -74,19 +76,23 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease assembleRelease --no-daemon
-      - name: Contrôle du build
+      - name: ContrÃ´le du build
         run: |
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT2" dump badging android/app/build/outputs/apk/release/app-release.apk > badging.txt
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk > certs.txt
-          if grep -q "CN=Android Debug" certs.txt; then echo "::error::L'APK est signé avec la clé de debug"; exit 1; fi
+          if grep -q "CN=Android Debug" certs.txt; then echo "::error::L'APK est signÃ© avec la clÃ© de debug"; exit 1; fi
+          grep -q "^package: name='fr.lisiera.app'" badging.txt || { echo "::error::Identifiant inattendu : ce n'est pas fr.lisiera.app"; grep "^package:" badging.txt; exit 1; }
+          grep -q "android.permission.RECORD_AUDIO" badging.txt || { echo "::error::RECORD_AUDIO absent : la dictÃ©e vocale ne fonctionnera pas"; exit 1; }
+          grep -q "android.permission.FOREGROUND_SERVICE_LOCATION" badging.txt || { echo "::error::FOREGROUND_SERVICE_LOCATION absent"; exit 1; }
+          grep -q "targetSdkVersion:'36'" badging.txt || echo "::warning::targetSdkVersion diffÃ©rent de 36 : vÃ©rifier l'exigence Google Play"
           {
-            echo "### Contrôle du build Play"
+            echo "### ContrÃ´le du build Play"
             echo '```'
             grep -E "^package:|^sdkVersion|^targetSdkVersion" badging.txt || true
             echo '```'
-            echo "#### Permissions déclarées"
+            echo "#### Permissions dÃ©clarÃ©es"
             echo '```'
             grep -E "^uses-permission" badging.txt || true
             echo '```'
@@ -101,4 +107,4 @@ jobs:
         run: |
           cp android/app/build/outputs/bundle/release/app-release.aab Lisiera-play.aab
           cp android/app/build/outputs/apk/release/app-release.apk Lisiera-play-test.apk
-          gh release create "play-${{ github.run_number }}" Lisiera-play.aab Lisiera-play-test.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Lisiera Play ${{ github.run_number }}" --notes "AAB pour la Play Console et APK de test (Capacitor 8, cible API 36)."
+          gh release create "play-${{ github.run_number }}" Lisiera-play.aab Lisiera-play-test.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Lisiera Play ${{ github.run_number }}" --notes "AAB pour la Play Console et APK de test (Capacitor 8, cible API 36, mÃ©tÃ©o, bilan PDF, annonces vocales)."
