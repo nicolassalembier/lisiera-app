@@ -6,6 +6,8 @@ import sys
 # On ne change QUE l'applicationId. Le namespace et le package Java restent fr.lisiera.app :
 # les fichiers Java copiés par patch_android.py et patch_walker.py continuent donc de compiler.
 NEW_ID = 'fr.lisiera.app.dev'
+# True = la version dev garde le lien d'invitation (test V2.38) ; False = comportement d'origine
+KEEP_LINK = True
 run = int(os.environ.get('GITHUB_RUN_NUMBER', '1'))
 
 
@@ -30,10 +32,16 @@ open(p, 'w', encoding='utf-8').write(s)
 mf = 'android/app/src/main/AndroidManifest.xml'
 m = open(mf, encoding='utf-8').read()
 pat = re.compile(r'[ \t]*<intent-filter[^>]*>(?:(?!</intent-filter>).)*?android:host="lisiera\.fr"(?:(?!</intent-filter>).)*?</intent-filter>[ \t]*\n?', re.S)
-m, k = pat.subn('', m)
-if k != 1:
-    fail('filtre du lien d\'invitation trouvé %d fois (attendu 1)' % k)
-open(mf, 'w', encoding='utf-8').write(m)
+if KEEP_LINK:
+    k = len(pat.findall(m))
+    if k != 1:
+        fail('filtre du lien d\'invitation trouvé %d fois (attendu 1)' % k)
+else:
+    m, k = pat.subn('', m)
+    if k != 1:
+        fail('filtre du lien d\'invitation trouvé %d fois (attendu 1)' % k)
+    open(mf, 'w', encoding='utf-8').write(m)
+
 
 # 3. Nom affiché : « Lisiera Dev »
 sx = 'android/app/src/main/res/values/strings.xml'
