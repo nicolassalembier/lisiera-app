@@ -39,7 +39,7 @@ jobs:
       - name: Projet Capacitor 8 iOS
         run: |
           npm init -y
-          npm install --no-audit --no-fund --legacy-peer-deps @capacitor/core@8 @capacitor/ios@8 @capacitor/share@8 @capacitor/app@8 @capacitor/local-notifications@8 "@capacitor-community/background-geolocation@^1.3.1"
+          npm install --no-audit --no-fund --legacy-peer-deps @capacitor/core@8 @capacitor/ios@8 @capacitor/share@8 @capacitor/app@8 @capacitor/local-notifications@8 "@capacitor-community/background-geolocation@^1.3.1" "@capgo/capacitor-speech-recognition@^8"
           npm install --no-audit --no-fund --legacy-peer-deps -D @capacitor/cli@8
           cat > capacitor.config.json <<'EOF2'
           {
@@ -76,6 +76,12 @@ jobs:
           grep -n "LisieraVoice" ios/App/CapApp-SPM/Package.swift || echo "::warning::Plugin voix iPhone absent de CapApp-SPM/Package.swift"
           grep -n "LisieraVoicePlugin" ios/App/App/capacitor.config.json || echo "::warning::Plugin voix iPhone absent de la liste des classes (capacitor.config.json)"
           /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" ios/App/App/Info.plist || echo "::warning::UIBackgroundModes illisible"
+          echo "--- Controle de la dictee iPhone (SpeechRecognition)"
+          grep -n "speech-recognition" package.json || { echo "::error::Plugin de dictee absent de package.json"; exit 1; }
+          grep -ni "speech" ios/App/CapApp-SPM/Package.swift || echo "::warning::Plugin de dictee absent de CapApp-SPM/Package.swift"
+          grep -n "SpeechRecognition" ios/App/App/capacitor.config.json || echo "::warning::Plugin de dictee absent de la liste des classes (capacitor.config.json)"
+          /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" ios/App/App/Info.plist || { echo "::error::NSMicrophoneUsageDescription manquant"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :NSSpeechRecognitionUsageDescription" ios/App/App/Info.plist || { echo "::error::NSSpeechRecognitionUsageDescription manquant"; exit 1; }
       - name: ClÃ© App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
