@@ -83,7 +83,7 @@ elif mode == 'native':
         'La caméra sert uniquement à la vue caméra (repères affichés en réalité augmentée). '
         'Aucune image n’est enregistrée ni envoyée.')
     d['NSMotionUsageDescription'] = 'Le capteur d’orientation sert à la boussole et à la vue caméra.'
-    # Dictée des consignes vocales (plugin SpeechRecognition) : les deux autorisations sont obligatoires, sinon iOS ferme l'application à la demande
+    # Dictee des consignes vocales (plugin SpeechRecognition) : les deux autorisations sont obligatoires, sinon iOS ferme l'application a la demande
     d['NSMicrophoneUsageDescription'] = (
         'Le micro sert uniquement à dicter une consigne vocale (gibier, message) quand vous touchez le bouton micro. '
         'Votre voix n’est pas enregistrée par Lisiera.')
@@ -97,6 +97,21 @@ elif mode == 'native':
     d['ITSAppUsesNonExemptEncryption'] = False
     with open(p, 'wb') as f:
         plistlib.dump(d, f)
+    # Liens universels : un lien https://lisiera.fr (invitation recue par WhatsApp, SMS, e-mail) ouvre l'application si elle est installee.
+    # Le fichier https://lisiera.fr/.well-known/apple-app-site-association doit lister les chemins concernes.
+    ent = 'ios/App/App/App.entitlements'
+    e = {}
+    if os.path.exists(ent):
+        with open(ent, 'rb') as f:
+            e = plistlib.load(f)
+    doms = list(e.get('com.apple.developer.associated-domains', []))
+    for x in ('applinks:lisiera.fr', 'applinks:www.lisiera.fr'):
+        if x not in doms:
+            doms.append(x)
+    e['com.apple.developer.associated-domains'] = doms
+    with open(ent, 'wb') as f:
+        plistlib.dump(e, f)
+    print('patch_ios entitlements OK : ' + ', '.join(doms))
     print('patch_ios native OK')
 
 else:
