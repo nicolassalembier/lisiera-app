@@ -83,6 +83,13 @@ elif mode == 'native':
         'La caméra sert uniquement à la vue caméra (repères affichés en réalité augmentée). '
         'Aucune image n’est enregistrée ni envoyée.')
     d['NSMotionUsageDescription'] = 'Le capteur d’orientation sert à la boussole et à la vue caméra.'
+    # Dictée des consignes vocales (plugin SpeechRecognition) : les deux autorisations sont obligatoires, sinon iOS ferme l'application à la demande
+    d['NSMicrophoneUsageDescription'] = (
+        'Le micro sert uniquement à dicter une consigne vocale (gibier, message) quand vous touchez le bouton micro. '
+        'Votre voix n’est pas enregistrée par Lisiera.')
+    d['NSSpeechRecognitionUsageDescription'] = (
+        'La reconnaissance vocale transforme votre consigne dictée en texte, que vous vérifiez avant de l’envoyer. '
+        'Votre voix n’est pas enregistrée par Lisiera.')
     modes = list(d.get('UIBackgroundModes', []))
     if 'location' not in modes:
         modes.append('location')
